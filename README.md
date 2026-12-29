@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Company & Case Registry Portal
 
-## Getting Started
+Bilingual (**English / Svenska**) Company, Person, and Case Search Portal built with **Next.js (App Router)**, **Tailwind CSS**, and **Supabase**, ready for **Vercel** deployment.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Public Search Portal (`/`, `/search`, `/person`, `/cases`, `/company/[id]`, `/case/[id]`):**
+  - Two-tier navy/yellow design system (`Open Sans`, `#092B52` primary navy, `#FFCC00` yellow accent).
+  - Live **English / Svenska** language switcher in the header.
+  - Search companies by name or organization number, search board members/shareholders by name, and search ongoing/completed cases.
+  - Full company detail profiles showing registration details, business activity, signatory power, board members, shareholders, and related cases.
+  - Informational pages: `/contact`, `/about`, `/accessibility`, `/privacy`, `/terms`, `/operational-problems`.
+- **Protected Admin Portal (`/login`, `/admin`):**
+  - Supabase Auth + `admin_users` whitelist & Row Level Security (RLS).
+  - Full CRUD for **Companies**, **Board Members**, **Shareholders**, **Cases**, and **Operational Notices**.
+  - **Branding & Logos** tab to upload or set URLs for **Header Logo**, **Footer Logo**, Brand Name, EN/SV Subtitles, and Footer Contact info.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Supabase Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Create a Supabase project and open **SQL Editor**.
+2. Run `supabase/schema.sql`, then optionally run `supabase/seed.sql`.
+3. Create an admin user in **Authentication → Users**, and add them to `public.admin_users`:
+   ```sql
+   INSERT INTO public.admin_users (user_id, email, role)
+   SELECT id, email, 'super_admin'
+   FROM auth.users
+   WHERE email = 'admin@example.com'
+   ON CONFLICT (user_id) DO NOTHING;
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Local Development & Vercel Deployment
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Copy `.env.example` to `.env.local` and fill in your Supabase keys (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_EMAILS`).
+2. Run `npm run dev` for local testing.
+3. Push to GitHub, import into Vercel, add the same environment variables under **Project → Settings → Environment Variables**, and deploy.
