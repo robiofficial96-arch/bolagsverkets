@@ -11,6 +11,8 @@ import {
   FileText,
   Image as ImageIcon,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Plus,
   Search,
@@ -66,6 +68,7 @@ export function AdminDashboardClient({
   const [settings, setSettings] = useState<PortalSettings>(initialSettings);
 
   const [activeTab, setActiveTab] = useState<AdminTab>("companies");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [search, setSearch] = useState("");
 
   // Full-screen company add/edit view state (replaces popup modal)
@@ -222,10 +225,18 @@ export function AdminDashboardClient({
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background">
-      {/* Left Sidebar (Desktop sticky, Mobile top bar) */}
-      <aside className="bg-primary text-primary-foreground lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen flex flex-col">
-        {/* Brand */}
-        <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3">
+      {/* Left Sidebar (Desktop collapsible sticky, Mobile top bar) */}
+      <aside
+        className={`bg-primary text-primary-foreground lg:shrink-0 lg:sticky lg:top-0 lg:h-screen flex flex-col transition-all duration-200 ${
+          sidebarCollapsed ? "lg:w-[76px]" : "lg:w-64"
+        }`}
+      >
+        {/* Brand + Collapse Toggle */}
+        <div
+          className={`px-4 py-5 border-b border-white/10 flex items-center gap-2 ${
+            sidebarCollapsed ? "lg:flex-col lg:justify-center" : "justify-between"
+          }`}
+        >
           <div className="flex items-center gap-3 min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -235,30 +246,54 @@ export function AdminDashboardClient({
               height={32}
               className="w-8 h-8 object-contain shrink-0"
             />
-            <div className="min-w-0">
-              <span className="font-bold text-base block leading-tight truncate">
-                {settings.brand_name}
-              </span>
-              <span className="text-[11px] text-primary-foreground/70 block">
-                Admin Registry Panel
-              </span>
-            </div>
+            {!sidebarCollapsed && (
+              <div className="min-w-0">
+                <span className="font-bold text-base block leading-tight truncate">
+                  {settings.brand_name}
+                </span>
+                <span className="text-[11px] text-primary-foreground/70 block">
+                  Admin Registry Panel
+                </span>
+              </div>
+            )}
           </div>
 
+          {/* Desktop Collapse / Expand Button */}
           <button
             type="button"
-            onClick={handleSignOut}
-            className="lg:hidden reg-btn-yellow text-xs! py-1.5! px-2.5! shrink-0"
+            onClick={() => setSidebarCollapsed((prev) => !prev)}
+            className="hidden lg:inline-flex items-center justify-center p-1.5 rounded-lg text-primary-foreground/75 hover:bg-white/10 hover:text-white transition-colors cursor-pointer shrink-0"
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
-            <LogOut className="w-3.5 h-3.5" />
+            {sidebarCollapsed ? (
+              <PanelLeftOpen className="w-4 h-4" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" />
+            )}
           </button>
+
+          {/* Mobile Logout Button (wrapped so .reg-btn-yellow never overrides lg:hidden) */}
+          <div className="lg:hidden shrink-0">
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="reg-btn-yellow text-xs! py-1.5! px-2.5!"
+              title={`Log Out (${adminEmail})`}
+              aria-label="Log Out"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
         {/* Navigation Categories */}
         <nav className="p-3 flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-x-visible lg:flex-1">
-          <span className="hidden lg:block px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground/50">
-            Categories
-          </span>
+          {!sidebarCollapsed && (
+            <span className="hidden lg:block px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground/50">
+              Categories
+            </span>
+          )}
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -267,7 +302,13 @@ export function AdminDashboardClient({
                 key={item.id}
                 type="button"
                 onClick={() => openTab(item.id)}
-                className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                title={item.label}
+                aria-label={item.label}
+                className={`flex items-center rounded-lg text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  sidebarCollapsed
+                    ? "px-3 py-2.5 lg:justify-center lg:px-0"
+                    : "justify-between gap-2.5 px-3 py-2.5"
+                } ${
                   active
                     ? "bg-accent text-primary shadow-sm"
                     : "text-primary-foreground/85 hover:bg-white/10 hover:text-white"
@@ -275,11 +316,15 @@ export function AdminDashboardClient({
               >
                 <span className="inline-flex items-center gap-2.5">
                   <Icon className="w-4 h-4 shrink-0" />
-                  <span>{item.label}</span>
+                  <span className={sidebarCollapsed ? "lg:hidden" : ""}>
+                    {item.label}
+                  </span>
                 </span>
                 {typeof item.count === "number" && (
                   <span
                     className={`text-xs px-2 py-0.5 rounded-full font-bold ${
+                      sidebarCollapsed ? "lg:hidden" : ""
+                    } ${
                       active
                         ? "bg-primary/15 text-primary"
                         : "bg-white/15 text-primary-foreground"
@@ -293,25 +338,19 @@ export function AdminDashboardClient({
           })}
         </nav>
 
-        {/* Sidebar Footer (Desktop) */}
-        <div className="hidden lg:flex flex-col gap-2.5 p-4 border-t border-white/10">
-          <div className="px-3 py-2 rounded-lg bg-white/10 text-xs text-primary-foreground/85 truncate">
-            {adminEmail}
-          </div>
-          <Link
-            href="/"
-            className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 transition-colors"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            View Public Site
-          </Link>
+        {/* Sidebar Footer (Desktop — Logout only) */}
+        <div className="hidden lg:block p-3 border-t border-white/10">
           <button
             type="button"
             onClick={handleSignOut}
-            className="w-full reg-btn-yellow text-xs! py-2! px-3! rounded-lg! inline-flex items-center justify-center gap-1.5"
+            title={`Log Out (${adminEmail})`}
+            aria-label="Log Out"
+            className={`w-full reg-btn-yellow text-xs! rounded-lg! ${
+              sidebarCollapsed ? "py-2.5! px-0!" : "py-2.5! px-3!"
+            }`}
           >
-            <LogOut className="w-3.5 h-3.5" />
-            Log Out
+            <LogOut className="w-4 h-4 shrink-0" />
+            {!sidebarCollapsed && <span>Log Out</span>}
           </button>
         </div>
       </aside>

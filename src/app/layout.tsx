@@ -13,7 +13,25 @@ const openSans = Open_Sans({
 
 export const metadata: Metadata = {
   title: `${siteConfig.brandName} — ${siteConfig.subtitleEn}`,
-  description: siteConfig.subtitleEn,
+  description: `${siteConfig.subtitleEn} · ${siteConfig.subtitleSv}`,
+  icons: {
+    icon: [
+      { url: "/logo.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/logo.svg",
+    apple: "/logo.svg",
+  },
+  openGraph: {
+    title: `${siteConfig.brandName} — ${siteConfig.subtitleEn}`,
+    description: `${siteConfig.subtitleEn} · ${siteConfig.subtitleSv}`,
+    type: "website",
+    siteName: siteConfig.brandName,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${siteConfig.brandName} — ${siteConfig.subtitleEn}`,
+    description: `${siteConfig.subtitleEn} · ${siteConfig.subtitleSv}`,
+  },
 };
 
 export default async function RootLayout({
