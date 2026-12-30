@@ -1,10 +1,21 @@
 import {
+  LineCapStyle,
+  LineJoinStyle,
   PDFDocument,
   StandardFonts,
+  TextRenderingMode,
   degrees,
+  popGraphicsState,
+  pushGraphicsState,
   rgb,
+  setLineCap,
+  setLineJoin,
+  setLineWidth,
+  setStrokingRgbColor,
+  setTextRenderingMode,
   type PDFFont,
   type PDFPage,
+  type PDFPageDrawTextOptions,
 } from "pdf-lib";
 
 export interface ArendebevisBoardMemberInput {
@@ -112,13 +123,36 @@ function wrapMultilineText(
   return result.length > 0 ? result : [""];
 }
 
+/**
+ * Renders Courier text in 100% black with a subtle round outline stroke so
+ * standard Type1 Courier matches heavier printed Bolagsverket typography.
+ */
+function drawBoldMonoText(
+  page: PDFPage,
+  text: string,
+  options: PDFPageDrawTextOptions
+) {
+  const size = options.size ?? 9;
+  const strokeWidth = Math.max(0.2, Math.min(0.32, size * 0.023));
+  page.pushOperators(
+    pushGraphicsState(),
+    setLineWidth(strokeWidth),
+    setLineJoin(LineJoinStyle.Round),
+    setLineCap(LineCapStyle.Round),
+    setStrokingRgbColor(0, 0, 0),
+    setTextRenderingMode(TextRenderingMode.FillAndOutline)
+  );
+  page.drawText(text, { ...options, color: rgb(0, 0, 0) });
+  page.pushOperators(popGraphicsState());
+}
+
 function drawCommonChrome(
   page: PDFPage,
   pageLabel: string,
   sans: PDFFont
 ) {
-  const ink = rgb(0.1, 0.1, 0.1);
-  const mutedInk = rgb(0.2, 0.2, 0.2);
+  const ink = rgb(0, 0, 0);
+  const mutedInk = rgb(0, 0, 0);
   // Top-left logo matching public/logo.svg (3 navy #003B7A squares + 1 yellow #FFCC00 square)
   const logoNavy = rgb(0, 59 / 255, 122 / 255);
   const logoYellow = rgb(1, 204 / 255, 0);
@@ -217,7 +251,7 @@ export async function generateArendebevisPdf(
   const mono = await pdfDoc.embedFont(StandardFonts.Courier);
   const monoBold = await pdfDoc.embedFont(StandardFonts.CourierBold);
 
-  const ink = rgb(0.1, 0.1, 0.1);
+  const ink = rgb(0, 0, 0);
 
   const companyName = sanitizeForWinAnsi(input.companyName || "");
   const orgNumber = sanitizeForWinAnsi(input.orgNumber || "");
@@ -283,7 +317,7 @@ export async function generateArendebevisPdf(
 
   let p1Y = 631;
   for (const line of p1CompanyLines) {
-    page1.drawText(line, {
+    drawBoldMonoText(page1, line, {
       x: p1X,
       y: p1Y,
       size: 9,
@@ -293,7 +327,7 @@ export async function generateArendebevisPdf(
     p1Y -= 11;
   }
 
-  page1.drawText(`Organisationsnummer : ${orgNumber}`, {
+  drawBoldMonoText(page1, `Organisationsnummer : ${orgNumber}`, {
     x: p1X,
     y: p1Y - 1,
     size: 9,
@@ -303,7 +337,7 @@ export async function generateArendebevisPdf(
 
   // Fixed heading & body
   const headingY = Math.min(566, p1Y - 54);
-  page1.drawText(FIXED_PAGE1_HEADING, {
+  drawBoldMonoText(page1, FIXED_PAGE1_HEADING, {
     x: 137,
     y: headingY,
     size: 14.5,
@@ -312,7 +346,7 @@ export async function generateArendebevisPdf(
   });
 
   const introY = headingY - 46;
-  page1.drawText(FIXED_PAGE1_INTRO, {
+  drawBoldMonoText(page1, FIXED_PAGE1_INTRO, {
     x: 137,
     y: introY,
     size: 9,
@@ -328,7 +362,7 @@ export async function generateArendebevisPdf(
       size: 1.25,
       color: ink,
     });
-    page1.drawText(item, {
+    drawBoldMonoText(page1, item, {
       x: 153,
       y: bulletY,
       size: 9,
@@ -419,7 +453,7 @@ export async function generateArendebevisPdf(
     color: ink,
   });
   y -= 12;
-  page2.drawText(orgNumber, {
+  drawBoldMonoText(page2, orgNumber, {
     x: p2LabelX,
     y,
     size: 9,
@@ -436,7 +470,7 @@ export async function generateArendebevisPdf(
     color: ink,
   });
   y -= 21;
-  page2.drawText(registrationDate, {
+  drawBoldMonoText(page2, registrationDate, {
     x: p2LabelX,
     y,
     size: 9,
@@ -460,7 +494,7 @@ export async function generateArendebevisPdf(
     p2ValueMaxWidth
   );
   for (const line of p2CompanyLines) {
-    page2.drawText(line, {
+    drawBoldMonoText(page2, line, {
       x: p2LabelX,
       y,
       size: 9,
@@ -479,7 +513,7 @@ export async function generateArendebevisPdf(
     color: ink,
   });
   y -= 16;
-  page2.drawText(registrationDate, {
+  drawBoldMonoText(page2, registrationDate, {
     x: p2LabelX,
     y,
     size: 9,
@@ -497,7 +531,7 @@ export async function generateArendebevisPdf(
     color: ink,
   });
   y -= 16;
-  page2.drawText(FIXED_POST_ADDRESS, {
+  drawBoldMonoText(page2, FIXED_POST_ADDRESS, {
     x: p2LabelX,
     y,
     size: 9,
@@ -514,7 +548,7 @@ export async function generateArendebevisPdf(
     color: ink,
   });
   y -= 12;
-  page2.drawText(FIXED_COUNTY_MUNICIPALITY, {
+  drawBoldMonoText(page2, FIXED_COUNTY_MUNICIPALITY, {
     x: p2LabelX,
     y,
     size: 9,
@@ -531,7 +565,7 @@ export async function generateArendebevisPdf(
     color: ink,
   });
   y -= 12;
-  page2.drawText(FIXED_REGISTRATION_COUNTY, {
+  drawBoldMonoText(page2, FIXED_REGISTRATION_COUNTY, {
     x: p2LabelX,
     y,
     size: 9,
@@ -552,7 +586,7 @@ export async function generateArendebevisPdf(
 
   const members = input.boardMembers ?? [];
   if (members.length === 0) {
-    page2.drawText("—", {
+    drawBoldMonoText(page2, "—", {
       x: p2LabelX,
       y,
       size: 9,
@@ -577,7 +611,7 @@ export async function generateArendebevisPdf(
       const detailText = detailParts.join(", ");
 
       if (code) {
-        page2.drawText(code, {
+        drawBoldMonoText(page2, code, {
           x: memberLeftColX,
           y,
           size: 8.5,
@@ -588,7 +622,7 @@ export async function generateArendebevisPdf(
 
       const wrapped = wrapTextByWidth(detailText, mono, 8.5, memberMaxWidth);
       for (const line of wrapped) {
-        page2.drawText(line, {
+        drawBoldMonoText(page2, line, {
           x: code ? memberRightColX : memberLeftColX,
           y,
           size: 8.5,
@@ -620,7 +654,7 @@ export async function generateArendebevisPdf(
 
   const sigLines = wrapMultilineText(signatoryText, mono, 8.5, 290);
   for (const line of sigLines) {
-    page2.drawText(line, {
+    drawBoldMonoText(page2, line, {
       x: p2LabelX - 3,
       y,
       size: 8.5,
@@ -641,7 +675,7 @@ export async function generateArendebevisPdf(
   });
   y -= 11;
   for (const line of FIXED_ACTIVITY_LINES) {
-    page2.drawText(line, {
+    drawBoldMonoText(page2, line, {
       x: p2LabelX - 3,
       y,
       size: 8.5,
@@ -653,7 +687,7 @@ export async function generateArendebevisPdf(
 
   // Fixed footer centered
   const footerWidth = mono.widthOfTextAtSize(FIXED_FOOTER, 9.5);
-  page2.drawText(FIXED_FOOTER, {
+  drawBoldMonoText(page2, FIXED_FOOTER, {
     x: (PAGE_WIDTH - footerWidth) / 2 + 28,
     y: 38,
     size: 9.5,

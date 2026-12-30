@@ -89,17 +89,34 @@ function drawWrappedSegments(
   lineHeight: number,
   color: ReturnType<typeof rgb>
 ): number {
-  const tokens: Array<{ text: string; font: PDFFont; isSpace: boolean }> = [];
+  const tokens: Array<{
+    text: string;
+    font: PDFFont;
+    isSpace: boolean;
+    isNewline: boolean;
+  }> = [];
   for (const seg of segments) {
-    const parts = seg.text.split(/(\s+)/);
-    for (const part of parts) {
-      if (!part) continue;
-      tokens.push({
-        text: part,
-        font: seg.font,
-        isSpace: /^\s+$/.test(part),
-      });
-    }
+    const segLines = seg.text.split(/\r?\n/);
+    segLines.forEach((segLine, lineIdx) => {
+      if (lineIdx > 0) {
+        tokens.push({
+          text: "\n",
+          font: seg.font,
+          isSpace: false,
+          isNewline: true,
+        });
+      }
+      const parts = segLine.split(/(\s+)/);
+      for (const part of parts) {
+        if (!part) continue;
+        tokens.push({
+          text: part,
+          font: seg.font,
+          isSpace: /^\s+$/.test(part),
+          isNewline: false,
+        });
+      }
+    });
   }
 
   const lines: Array<Array<{ text: string; font: PDFFont }>> = [];
@@ -107,6 +124,19 @@ function drawWrappedSegments(
   let currentWidth = 0;
 
   for (const tok of tokens) {
+    if (tok.isNewline) {
+      while (
+        currentLine.length > 0 &&
+        /^\s+$/.test(currentLine[currentLine.length - 1].text)
+      ) {
+        currentLine.pop();
+      }
+      lines.push(currentLine);
+      currentLine = [];
+      currentWidth = 0;
+      continue;
+    }
+
     const tokWidth = tok.font.widthOfTextAtSize(tok.text, fontSize);
     if (tok.isSpace && currentLine.length === 0) continue;
 
@@ -168,7 +198,7 @@ function drawDivider(page: PDFPage, y: number) {
 }
 
 function drawHeader(page: PDFPage, sans: PDFFont) {
-  const mutedInk = rgb(0.22, 0.22, 0.22);
+  const mutedInk = rgb(0, 0, 0);
   const logoNavy = rgb(0, 59 / 255, 122 / 255);
   const logoYellow = rgb(1, 204 / 255, 0);
 
@@ -218,7 +248,7 @@ export async function generatePartnershipAgreementPdf(
   const serif = await pdfDoc.embedFont(StandardFonts.TimesRoman);
   const serifBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
 
-  const ink = rgb(0.08, 0.08, 0.08);
+  const ink = rgb(0, 0, 0);
 
   const companyName = sanitizeForWinAnsi(input.companyName || "");
   const orgNumber = sanitizeForWinAnsi(input.orgNumber || "");
@@ -299,7 +329,7 @@ export async function generatePartnershipAgreementPdf(
     page1,
     [
       {
-        text: 'This Founding Agreement ("Agreement") sets out the complete legal, financial, and operational framework governing ',
+        text: 'This Founding Agreement ("Agreement") sets out the complete legal, financial, and operational framework\ngoverning ',
         font: serif,
       },
       { text: companyName, font: serifBold },
