@@ -119,29 +119,27 @@ function drawCommonChrome(
 ) {
   const ink = rgb(0.1, 0.1, 0.1);
   const mutedInk = rgb(0.2, 0.2, 0.2);
-  const logoBlue = rgb(0.0, 0.44, 0.69);
-  const logoYellow = rgb(0.96, 0.74, 0.0);
-
-  // Top-left 8-dot emblem
-  const dotR = 2.4;
-  const cx = 67.5;
-  const cy = 801.5;
-  const ringDots: Array<{
-    x: number;
-    y: number;
-    color: ReturnType<typeof rgb>;
-  }> = [
-    { x: cx - 5.5, y: cy + 5.5, color: logoBlue },
-    { x: cx + 0.0, y: cy + 7.2, color: logoYellow },
-    { x: cx + 5.5, y: cy + 5.5, color: logoYellow },
-    { x: cx + 7.2, y: cy + 0.0, color: logoYellow },
-    { x: cx + 5.5, y: cy - 5.5, color: logoYellow },
-    { x: cx + 0.0, y: cy - 7.2, color: logoYellow },
-    { x: cx - 5.5, y: cy - 5.5, color: logoBlue },
-    { x: cx - 7.2, y: cy + 0.0, color: logoBlue },
+  // Top-left logo matching public/logo.svg (3 navy #003B7A squares + 1 yellow #FFCC00 square)
+  const logoNavy = rgb(0, 59 / 255, 122 / 255);
+  const logoYellow = rgb(1, 204 / 255, 0);
+  const logoScale = 0.72; // ~20pt wide x 20pt tall
+  const logoOriginX = 56;
+  const logoOriginY = 811.5;
+  const roundedSquare =
+    "M 1.5 0 H 9 A 1.5 1.5 0 0 1 10.5 1.5 V 9 A 1.5 1.5 0 0 1 9 10.5 H 1.5 A 1.5 1.5 0 0 1 0 9 V 1.5 A 1.5 1.5 0 0 1 1.5 0 Z";
+  const tiles: Array<{ dx: number; dy: number; color: ReturnType<typeof rgb> }> = [
+    { dx: 2, dy: 2, color: logoNavy },
+    { dx: 15.5, dy: 2, color: logoNavy },
+    { dx: 2, dy: 15.5, color: logoNavy },
+    { dx: 15.5, dy: 15.5, color: logoYellow },
   ];
-  for (const d of ringDots) {
-    page.drawCircle({ x: d.x, y: d.y, size: dotR, color: d.color });
+  for (const tile of tiles) {
+    page.drawSvgPath(roundedSquare, {
+      x: logoOriginX + tile.dx * logoScale,
+      y: logoOriginY - tile.dy * logoScale,
+      scale: logoScale,
+      color: tile.color,
+    });
   }
 
   // Brand name & Sundsvall contact block (fixed)

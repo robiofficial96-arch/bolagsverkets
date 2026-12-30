@@ -169,28 +169,28 @@ function drawDivider(page: PDFPage, y: number) {
 
 function drawHeader(page: PDFPage, sans: PDFFont) {
   const mutedInk = rgb(0.22, 0.22, 0.22);
-  const logoBlue = rgb(0.0, 0.44, 0.69);
-  const logoYellow = rgb(0.96, 0.74, 0.0);
+  const logoNavy = rgb(0, 59 / 255, 122 / 255);
+  const logoYellow = rgb(1, 204 / 255, 0);
 
-  const dotR = 3.8;
-  const cx = 58.5;
-  const cy = 758;
-  const ringDots: Array<{
-    x: number;
-    y: number;
-    color: ReturnType<typeof rgb>;
-  }> = [
-    { x: cx - 8.5, y: cy + 8.5, color: logoBlue },
-    { x: cx + 0.0, y: cy + 11.2, color: logoYellow },
-    { x: cx + 8.5, y: cy + 8.5, color: logoYellow },
-    { x: cx + 11.2, y: cy + 0.0, color: logoYellow },
-    { x: cx + 8.5, y: cy - 8.5, color: logoYellow },
-    { x: cx + 0.0, y: cy - 11.2, color: logoYellow },
-    { x: cx - 8.5, y: cy - 8.5, color: logoBlue },
-    { x: cx - 11.2, y: cy + 0.0, color: logoBlue },
+  // Top-left logo matching public/logo.svg (3 navy #003B7A squares + 1 yellow #FFCC00 square)
+  const logoScale = 1.25; // ~35pt wide x 35pt tall
+  const logoOriginX = 41;
+  const logoOriginY = 776;
+  const roundedSquare =
+    "M 1.5 0 H 9 A 1.5 1.5 0 0 1 10.5 1.5 V 9 A 1.5 1.5 0 0 1 9 10.5 H 1.5 A 1.5 1.5 0 0 1 0 9 V 1.5 A 1.5 1.5 0 0 1 1.5 0 Z";
+  const tiles: Array<{ dx: number; dy: number; color: ReturnType<typeof rgb> }> = [
+    { dx: 2, dy: 2, color: logoNavy },
+    { dx: 15.5, dy: 2, color: logoNavy },
+    { dx: 2, dy: 15.5, color: logoNavy },
+    { dx: 15.5, dy: 15.5, color: logoYellow },
   ];
-  for (const d of ringDots) {
-    page.drawCircle({ x: d.x, y: d.y, size: dotR, color: d.color });
+  for (const tile of tiles) {
+    page.drawSvgPath(roundedSquare, {
+      x: logoOriginX + tile.dx * logoScale,
+      y: logoOriginY - tile.dy * logoScale,
+      scale: logoScale,
+      color: tile.color,
+    });
   }
 
   page.drawText("Bolagsverket", {
