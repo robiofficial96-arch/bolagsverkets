@@ -431,18 +431,12 @@ function PdfOptionsDialog({
 
                 {/* Live Mini Preview */}
                 <div className="relative h-36 rounded-lg border border-border bg-white overflow-hidden flex items-center justify-center select-none">
-                  <div className="absolute inset-x-5 top-4 space-y-2 pointer-events-none">
-                    <div className="h-2 w-2/5 rounded bg-muted/80" />
-                    <div className="h-1.5 w-4/5 rounded bg-muted/60" />
-                    <div className="h-1.5 w-3/4 rounded bg-muted/60" />
-                    <div className="h-1.5 w-2/3 rounded bg-muted/60" />
-                  </div>
                   {watermarkMode === "image" && watermarkImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={watermarkImage}
                       alt="Watermark preview"
-                      className="pointer-events-none object-contain"
+                      className="relative z-0 pointer-events-none object-contain"
                       style={{
                         width: `${Math.max(20, Math.round(imageWidthPt * 0.36))}px`,
                         opacity: watermarkOpacityPct / 100,
@@ -451,7 +445,7 @@ function PdfOptionsDialog({
                     />
                   ) : (
                     <span
-                      className="font-bold uppercase tracking-wide whitespace-nowrap pointer-events-none"
+                      className="relative z-0 font-bold uppercase tracking-wide whitespace-nowrap pointer-events-none"
                       style={{
                         color: "rgb(107, 107, 107)",
                         opacity: watermarkOpacityPct / 100,
@@ -462,6 +456,12 @@ function PdfOptionsDialog({
                       {watermarkText}
                     </span>
                   )}
+                  <div className="absolute inset-x-5 top-4 z-10 space-y-2 pointer-events-none">
+                    <div className="h-2 w-2/5 rounded bg-muted" />
+                    <div className="h-1.5 w-4/5 rounded bg-muted/90" />
+                    <div className="h-1.5 w-3/4 rounded bg-muted/90" />
+                    <div className="h-1.5 w-2/3 rounded bg-muted/90" />
+                  </div>
                 </div>
               </>
             )}

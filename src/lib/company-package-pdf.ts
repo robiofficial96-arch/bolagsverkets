@@ -61,11 +61,39 @@ function parseImageDataUrl(dataUrl: string): {
   return { kind, bytes };
 }
 
+function parseClampedNumber(
+  value: number | null | undefined,
+  min: number,
+  max: number,
+  fallback: number
+): number {
+  if (value === null || value === undefined) return fallback;
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+}
+
+function centeredRotatedOrigin(
+  pageWidth: number,
+  pageHeight: number,
+  boxWidth: number,
+  boxHeight: number,
+  angleDeg: number
+): { x: number; y: number } {
+  const rad = (angleDeg * Math.PI) / 180;
+  const dx = boxWidth / 2;
+  const dy = boxHeight / 2;
+  return {
+    x: pageWidth / 2 - (dx * Math.cos(rad) - dy * Math.sin(rad)),
+    y: pageHeight / 2 - (dx * Math.sin(rad) + dy * Math.cos(rad)),
+  };
+}
+
 /**
  * Generates one combined 7-page PDF in the exact order provided:
  * - Pages 1–2: Ärendebevis & Registreringsbevis (Handelsbolag)
  * - Pages 3–7: Founding Agreement / Partnership Agreement (Sections 1–17)
- * Optionally stamps a centered image/logo or text watermark across all 7 pages.
+ * Optionally stamps a centered image/logo or text watermark behind the page
+ * content across all 7 pages.
  */
 export async function generateCombinedCompanyPdf(
   input: CompanyDocumentPackageInput
@@ -101,86 +129,91 @@ export async function generateCombinedCompanyPdf(
   const doc1 = await PDFDocument.load(arendebevisBytes);
   const doc2 = await PDFDocument.load(agreementBytes);
 
-  const pages1 = await merged.copyPages(doc1, doc1.getPageIndices());
-  for (const p of pages1) merged.addPage(p);
-
-  const pages2 = await merged.copyPages(doc2, doc2.getPageIndices());
-  for (const p of pages2) merged.addPage(p);
-
-  const rawOpacity = Number(input.watermark?.opacity);
-  const wmOpacity = Number.isFinite(rawOpacity)
-    ? Math.min(0.85, Math.max(0.03, rawOpacity))
-    : 0.15;
-
-  const rawAngle = Number(input.watermark?.angle);
-  const wmAngle = Number.isFinite(rawAngle)
-    ? Math.min(90, Math.max(-90, rawAngle))
-    : 0;
-
-  // 1) Optional uploaded image / logo watermark
   const rawImage = input.watermark?.imageDataUrl?.trim() ?? "";
-  if (rawImage) {
-    const parsed = parseImageDataUrl(rawImage);
-    if (parsed) {
-      const embedded =
-        parsed.kind === "png"
-          ? await merged.embedPng(parsed.bytes)
-          : await merged.embedJpg(parsed.bytes);
+  const parsedImage = rawImage ? parseImageDataUrl(rawImage) : null;
+  const wmText = sanitizeForWinAnsi(input.watermark?.text ?? "");
 
-      const rawSize = Number(input.watermark?.size);
-      const targetWidth = Number.isFinite(rawSize)
-        ? Math.min(520, Math.max(40, rawSize))
-        : 220;
-      const scale = targetWidth / Math.max(1, embedded.width);
-      const drawWidth = embedded.width * scale;
-      const drawHeight = embedded.height * scale;
+  if (!parsedImage && wmText.length === 0) {
+    const pages1 = await merged.copyPages(doc1, doc1.getPageIndices());
+    for (const p of pages1) merged.addPage(p);
 
-      const rad = (wmAngle * Math.PI) / 180;
-      const dx = drawWidth / 2;
-      const dy = drawHeight / 2;
+    const pages2 = await merged.copyPages(doc2, doc2.getPageIndices());
+    for (const p of pages2) merged.addPage(p);
 
-      for (const page of merged.getPages()) {
-        const { width, height } = page.getSize();
-        const cx = width / 2;
-        const cy = height / 2;
-        const x = cx - (dx * Math.cos(rad) - dy * Math.sin(rad));
-        const y = cy - (dx * Math.sin(rad) + dy * Math.cos(rad));
-
-        page.drawImage(embedded, {
-          x,
-          y,
-          width: drawWidth,
-          height: drawHeight,
-          opacity: wmOpacity,
-          rotate: degrees(wmAngle),
-        });
-      }
-    }
+    return merged.save();
   }
 
-  // 2) Optional text watermark
-  const wmText = sanitizeForWinAnsi(input.watermark?.text ?? "");
-  if (wmText.length > 0) {
-    const rawSize = Number(input.watermark?.size);
-    const wmSize = Number.isFinite(rawSize)
-      ? Math.min(180, Math.max(12, rawSize))
-      : 60;
-    const textAngle = Number.isFinite(rawAngle) ? wmAngle : 45;
+  const wmOpacity = parseClampedNumber(
+    input.watermark?.opacity,
+    0.03,
+    0.85,
+    0.15
+  );
 
-    const wmFont = await merged.embedFont(StandardFonts.HelveticaBold);
-    const textWidth = wmFont.widthOfTextAtSize(wmText, wmSize);
-    const textHeight = wmSize * 0.7;
-    const rad = (textAngle * Math.PI) / 180;
-    const dx = textWidth / 2;
-    const dy = textHeight / 2;
+  const embeddedImage = parsedImage
+    ? parsedImage.kind === "png"
+      ? await merged.embedPng(parsedImage.bytes)
+      : await merged.embedJpg(parsedImage.bytes)
+    : null;
 
-    for (const page of merged.getPages()) {
-      const { width, height } = page.getSize();
-      const cx = width / 2;
-      const cy = height / 2;
-      const x = cx - (dx * Math.cos(rad) - dy * Math.sin(rad));
-      const y = cy - (dx * Math.sin(rad) + dy * Math.cos(rad));
+  const imgTargetWidth = parseClampedNumber(
+    input.watermark?.size,
+    40,
+    520,
+    220
+  );
+  const imgScale = embeddedImage
+    ? imgTargetWidth / Math.max(1, embeddedImage.width)
+    : 1;
+  const imgDrawWidth = embeddedImage ? embeddedImage.width * imgScale : 0;
+  const imgDrawHeight = embeddedImage ? embeddedImage.height * imgScale : 0;
+  const imgAngle = parseClampedNumber(input.watermark?.angle, -90, 90, 0);
 
+  const wmFont =
+    wmText.length > 0
+      ? await merged.embedFont(StandardFonts.HelveticaBold)
+      : null;
+  const wmSize = parseClampedNumber(input.watermark?.size, 12, 180, 60);
+  const textAngle = parseClampedNumber(input.watermark?.angle, -90, 90, 45);
+  const textWidth = wmFont ? wmFont.widthOfTextAtSize(wmText, wmSize) : 0;
+  const textHeight = wmSize * 0.7;
+
+  const embeddedPages = [
+    ...(await merged.embedPages(doc1.getPages())),
+    ...(await merged.embedPages(doc2.getPages())),
+  ];
+
+  for (const embeddedPage of embeddedPages) {
+    const { width, height } = embeddedPage.size();
+    const page = merged.addPage([width, height]);
+
+    // Draw the watermark before the embedded page so document text renders crisp on top.
+    if (embeddedImage) {
+      const { x, y } = centeredRotatedOrigin(
+        width,
+        height,
+        imgDrawWidth,
+        imgDrawHeight,
+        imgAngle
+      );
+      page.drawImage(embeddedImage, {
+        x,
+        y,
+        width: imgDrawWidth,
+        height: imgDrawHeight,
+        opacity: wmOpacity,
+        rotate: degrees(imgAngle),
+      });
+    }
+
+    if (wmFont && wmText.length > 0) {
+      const { x, y } = centeredRotatedOrigin(
+        width,
+        height,
+        textWidth,
+        textHeight,
+        textAngle
+      );
       page.drawText(wmText, {
         x,
         y,
@@ -191,6 +224,8 @@ export async function generateCombinedCompanyPdf(
         rotate: degrees(textAngle),
       });
     }
+
+    page.drawPage(embeddedPage, { x: 0, y: 0, width, height });
   }
 
   return merged.save();
