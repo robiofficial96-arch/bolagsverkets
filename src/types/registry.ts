@@ -97,6 +97,18 @@ export interface CompanyDetailData {
   cases: CaseRecord[];
 }
 
+export interface PdfWatermarkSettings {
+  mode: "image" | "text";
+  image_data_url: string | null;
+  file_name: string;
+  text: string;
+  image_width_pt: number;
+  text_size_pt: number;
+  opacity_pct: number;
+  angle: number;
+  skip_first_page: boolean;
+}
+
 export interface PortalSettings {
   id: string;
   brand_name: string;

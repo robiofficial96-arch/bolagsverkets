@@ -1,13 +1,16 @@
 "use client";
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { RotateCcw, Save, Upload } from "lucide-react";
+import { RotateCcw, Save, Stamp, Upload } from "lucide-react";
 import { siteConfig } from "@/config/site";
-import type { PortalSettings } from "@/types/registry";
+import { DEFAULT_PDF_WATERMARK_SETTINGS } from "@/lib/watermark-utils";
+import type { PdfWatermarkSettings, PortalSettings } from "@/types/registry";
+import { WatermarkEditor } from "./WatermarkEditor";
 
 interface BrandingSettingsPanelProps {
   initialSettings: PortalSettings;
-  onUpdated: (settings: PortalSettings) => void;
+  initialPdfWatermark: PdfWatermarkSettings;
+  onUpdated: (settings: PortalSettings, pdfWatermark: PdfWatermarkSettings) => void;
 }
 
 const ACCEPTED_MIMES = new Set([
@@ -21,6 +24,7 @@ const ACCEPTED_MIMES = new Set([
 
 export function BrandingSettingsPanel({
   initialSettings,
+  initialPdfWatermark,
   onUpdated,
 }: BrandingSettingsPanelProps) {
   const [brandName, setBrandName] = useState(initialSettings.brand_name);
@@ -42,6 +46,9 @@ export function BrandingSettingsPanel({
     initialSettings.contact_address
   );
   const [contactCity, setContactCity] = useState(initialSettings.contact_city);
+  const [pdfWatermark, setPdfWatermark] = useState<PdfWatermarkSettings>(
+    initialPdfWatermark
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,6 +99,7 @@ export function BrandingSettingsPanel({
           contact_email: contactEmail,
           contact_address: contactAddress,
           contact_city: contactCity,
+          pdf_watermark: pdfWatermark,
         }),
       });
       const data = await res.json();
@@ -100,7 +108,10 @@ export function BrandingSettingsPanel({
         setSaving(false);
         return;
       }
-      onUpdated(data.settings as PortalSettings);
+      onUpdated(
+        data.settings as PortalSettings,
+        (data.pdfWatermark as PdfWatermarkSettings) ?? pdfWatermark
+      );
       setSaving(false);
     } catch {
       setError("Network error while saving settings.");
@@ -313,6 +324,39 @@ export function BrandingSettingsPanel({
         </div>
       </div>
 
+      {/* PDF Default Watermark */}
+      <div className="bg-card rounded-sm border border-border p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Stamp className="w-4 h-4 text-primary" />
+            <div>
+              <h3 className="text-base font-bold text-primary">
+                PDF Default Watermark
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Saved permanently across sessions and pre-loaded whenever you
+                generate a company&apos;s 7-page PDF.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPdfWatermark({ ...DEFAULT_PDF_WATERMARK_SETTINGS })}
+            className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded border border-border hover:bg-muted cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Reset Watermark
+          </button>
+        </div>
+
+        <WatermarkEditor
+          value={pdfWatermark}
+          onChange={setPdfWatermark}
+          onError={setError}
+          title="Saved Watermark Configuration"
+        />
+      </div>
+
       <div className="flex justify-end">
         <button
           type="submit"
@@ -320,7 +364,7 @@ export function BrandingSettingsPanel({
           className="reg-btn-yellow text-sm! py-2.5! px-6!"
         >
           <Save className="w-4 h-4" />
-          {saving ? "Saving..." : "Save Branding & Logos"}
+          {saving ? "Saving..." : "Save Settings & Watermark"}
         </button>
       </div>
     </form>

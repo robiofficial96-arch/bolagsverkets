@@ -132,8 +132,12 @@ CREATE TABLE IF NOT EXISTS public.portal_settings (
   contact_email TEXT NOT NULL DEFAULT 'support@example-registry.se',
   contact_address TEXT NOT NULL DEFAULT 'Registry Office, Box 100',
   contact_city TEXT NOT NULL DEFAULT '851 81 Sundsvall',
+  pdf_watermark JSONB,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.portal_settings
+  ADD COLUMN IF NOT EXISTS pdf_watermark JSONB;
 
 -- 8. Updated-at Triggers
 CREATE OR REPLACE FUNCTION public.set_updated_at()

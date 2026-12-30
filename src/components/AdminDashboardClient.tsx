@@ -27,6 +27,7 @@ import type {
   CaseRecord,
   CompanyRecord,
   OperationalNoticeRecord,
+  PdfWatermarkSettings,
   PortalSettings,
   ShareholderRecord,
 } from "@/types/registry";
@@ -44,6 +45,7 @@ interface AdminDashboardClientProps {
   initialCases: CaseRecord[];
   initialNotices: OperationalNoticeRecord[];
   initialSettings: PortalSettings;
+  initialPdfWatermark: PdfWatermarkSettings;
 }
 
 type AdminTab = "companies" | "cases" | "notices" | "branding";
@@ -56,6 +58,7 @@ export function AdminDashboardClient({
   initialCases,
   initialNotices,
   initialSettings,
+  initialPdfWatermark,
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const [companies, setCompanies] = useState<CompanyRecord[]>(initialCompanies);
@@ -66,6 +69,8 @@ export function AdminDashboardClient({
   const [notices, setNotices] =
     useState<OperationalNoticeRecord[]>(initialNotices);
   const [settings, setSettings] = useState<PortalSettings>(initialSettings);
+  const [pdfWatermark, setPdfWatermark] =
+    useState<PdfWatermarkSettings>(initialPdfWatermark);
 
   const [activeTab, setActiveTab] = useState<AdminTab>("companies");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -207,7 +212,7 @@ export function AdminDashboardClient({
       count: notices.length,
       icon: Wrench,
     },
-    { id: "branding", label: "Branding & Logos", icon: ImageIcon },
+    { id: "branding", label: "Settings & Watermark", icon: ImageIcon },
   ];
 
   const statusBadgeClass = (status: string) => {
@@ -393,7 +398,7 @@ export function AdminDashboardClient({
                   {activeTab === "companies" && "Companies"}
                   {activeTab === "cases" && "Cases"}
                   {activeTab === "notices" && "Operational Notices"}
-                  {activeTab === "branding" && "Branding & Logos"}
+                  {activeTab === "branding" && "Settings & Watermark"}
                 </h1>
                 <p className="text-sm text-muted-foreground mt-0.5">
                   {activeTab === "companies" &&
@@ -403,7 +408,7 @@ export function AdminDashboardClient({
                   {activeTab === "notices" &&
                     "Publish maintenance and operational announcements in English and Swedish."}
                   {activeTab === "branding" &&
-                    "Customize header/footer logos, site name, subtitles, and contact information."}
+                    "Customize header/footer logos, site name, contact info, and saved default PDF watermark."}
                 </p>
               </div>
 
@@ -837,13 +842,15 @@ export function AdminDashboardClient({
               </div>
             )}
 
-            {/* Branding & Logos Tab */}
+            {/* Branding, Settings & PDF Watermark Tab */}
             {activeTab === "branding" && (
               <BrandingSettingsPanel
                 initialSettings={settings}
-                onUpdated={(updated) => {
-                  setSettings(updated);
-                  showToast("Branding & logos saved!");
+                initialPdfWatermark={pdfWatermark}
+                onUpdated={(updatedSettings, updatedWatermark) => {
+                  setSettings(updatedSettings);
+                  setPdfWatermark(updatedWatermark);
+                  showToast("Settings & watermark saved!");
                   router.refresh();
                 }}
               />
@@ -899,6 +906,8 @@ export function AdminDashboardClient({
 
       <PdfOptionsModal
         company={pdfCompany}
+        initialWatermark={pdfWatermark}
+        onWatermarkSaved={(wm) => setPdfWatermark(wm)}
         onClose={() => setPdfCompany(null)}
       />
     </div>

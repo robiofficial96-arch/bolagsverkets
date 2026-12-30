@@ -14,6 +14,7 @@ export interface PdfWatermarkOptions {
   size?: number | null;
   opacity?: number | null;
   angle?: number | null;
+  skipFirstPage?: boolean | null;
 }
 
 export interface CompanyDocumentPackageInput {
@@ -178,17 +179,19 @@ export async function generateCombinedCompanyPdf(
   const textWidth = wmFont ? wmFont.widthOfTextAtSize(wmText, wmSize) : 0;
   const textHeight = wmSize * 0.7;
 
+  const skipFirstPage = input.watermark?.skipFirstPage !== false;
   const embeddedPages = [
     ...(await merged.embedPages(doc1.getPages())),
     ...(await merged.embedPages(doc2.getPages())),
   ];
 
-  for (const embeddedPage of embeddedPages) {
+  for (const [pageIdx, embeddedPage] of embeddedPages.entries()) {
     const { width, height } = embeddedPage.size();
     const page = merged.addPage([width, height]);
+    const shouldDrawWatermark = !(skipFirstPage && pageIdx === 0);
 
     // Draw the watermark before the embedded page so document text renders crisp on top.
-    if (embeddedImage) {
+    if (shouldDrawWatermark && embeddedImage) {
       const { x, y } = centeredRotatedOrigin(
         width,
         height,
@@ -206,7 +209,7 @@ export async function generateCombinedCompanyPdf(
       });
     }
 
-    if (wmFont && wmText.length > 0) {
+    if (shouldDrawWatermark && wmFont && wmText.length > 0) {
       const { x, y } = centeredRotatedOrigin(
         width,
         height,

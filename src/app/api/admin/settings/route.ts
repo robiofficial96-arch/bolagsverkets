@@ -1,14 +1,22 @@
 import { NextResponse } from "next/server";
 import { siteConfig } from "@/config/site";
 import { requireAdminContext } from "@/lib/admin-db";
-import { getPortalSettings, validateLogoSource } from "@/lib/settings";
+import {
+  getPdfWatermarkSettings,
+  getPortalSettings,
+  savePdfWatermarkSettings,
+  validateLogoSource,
+} from "@/lib/settings";
 
 export async function GET() {
   const ctx = await requireAdminContext();
   if ("errorResponse" in ctx) return ctx.errorResponse;
 
-  const settings = await getPortalSettings();
-  return NextResponse.json({ settings });
+  const [settings, pdfWatermark] = await Promise.all([
+    getPortalSettings(),
+    getPdfWatermarkSettings(ctx.db),
+  ]);
+  return NextResponse.json({ settings, pdfWatermark });
 }
 
 export async function PATCH(request: Request) {
@@ -20,6 +28,14 @@ export async function PATCH(request: Request) {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+  }
+
+  if (body.watermark_only === true) {
+    const savedWm = await savePdfWatermarkSettings(ctx.db, body.pdf_watermark);
+    if (savedWm.error) {
+      return NextResponse.json({ error: savedWm.error }, { status: 400 });
+    }
+    return NextResponse.json({ pdfWatermark: savedWm.settings });
   }
 
   const headerLogo = validateLogoSource(body.header_logo_url);
@@ -54,11 +70,24 @@ export async function PATCH(request: Request) {
   const { data: updated, error } = await ctx.db
     .from("portal_settings")
     .upsert(payload, { onConflict: "id" })
-    .select("*")
+    .select(
+      "id, brand_name, subtitle_en, subtitle_sv, header_logo_url, footer_logo_url, contact_phone, contact_email, contact_address, contact_city, updated_at"
+    )
     .single();
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  let pdfWatermark = await getPdfWatermarkSettings(ctx.db);
+  if (body.pdf_watermark !== undefined) {
+    const savedWm = await savePdfWatermarkSettings(ctx.db, body.pdf_watermark);
+    if (savedWm.error) {
+      return NextResponse.json({ error: savedWm.error }, { status: 400 });
+    }
+    if (savedWm.settings) {
+      pdfWatermark = savedWm.settings;
+    }
   }
 
   return NextResponse.json({
@@ -67,5 +96,6 @@ export async function PATCH(request: Request) {
       header_logo_url: updated.header_logo_url || siteConfig.logoSrc,
       footer_logo_url: updated.footer_logo_url || siteConfig.footerLogoSrc,
     },
+    pdfWatermark,
   });
 }

@@ -4,7 +4,7 @@ import { AlertTriangle } from "lucide-react";
 import { AdminDashboardClient } from "@/components/AdminDashboardClient";
 import { getAdminDbClient } from "@/lib/admin-db";
 import { getAuthenticatedAdmin } from "@/lib/auth";
-import { getPortalSettings } from "@/lib/settings";
+import { getPdfWatermarkSettings, getPortalSettings } from "@/lib/settings";
 import type {
   BoardMemberRecord,
   CaseRecord,
@@ -57,6 +57,7 @@ export default async function AdminPage() {
     getAdminDbClient(),
     getPortalSettings(),
   ]);
+  const pdfWatermark = await getPdfWatermarkSettings(db);
 
   let companies: CompanyRecord[] = [];
   let members: BoardMemberRecord[] = [];
@@ -98,6 +99,7 @@ export default async function AdminPage() {
       initialCases={cases}
       initialNotices={notices}
       initialSettings={settings}
+      initialPdfWatermark={pdfWatermark}
     />
   );
 }

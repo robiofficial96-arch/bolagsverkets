@@ -4,11 +4,13 @@ import {
   generateCombinedCompanyPdf,
   type PdfWatermarkOptions,
 } from "@/lib/company-package-pdf";
+import {
+  MAX_WATERMARK_DATA_URL_LENGTH,
+  isValidWatermarkImageDataUrl,
+} from "@/lib/watermark-utils";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const MAX_WATERMARK_DATA_URL_LENGTH = 3_500_000; // ~2.5 MB image max
 
 function parseOptionalNumber(raw: unknown): number | null {
   if (raw === null || raw === undefined) return null;
@@ -126,6 +128,8 @@ export async function GET(
     url.searchParams.get("watermark_angle")
   );
 
+  const watermarkSkipFirst = url.searchParams.get("skip_first_page") !== "0";
+
   return buildCompanyPdfResponse({
     id,
     inline,
@@ -138,6 +142,7 @@ export async function GET(
           size: watermarkSize,
           opacity: watermarkOpacity,
           angle: watermarkAngle,
+          skipFirstPage: watermarkSkipFirst,
         }
       : null,
   });
@@ -165,10 +170,7 @@ export async function POST(
       { status: 413 }
     );
   }
-  if (
-    imageDataUrl &&
-    !/^data:image\/(png|jpeg|jpg);base64,[A-Za-z0-9+/=]+$/i.test(imageDataUrl)
-  ) {
+  if (imageDataUrl && !isValidWatermarkImageDataUrl(imageDataUrl)) {
     return NextResponse.json(
       { error: "Watermark image must be a PNG or JPG." },
       { status: 400 }
@@ -177,6 +179,9 @@ export async function POST(
 
   const watermarkText =
     typeof body.watermark_text === "string" ? body.watermark_text.trim() : "";
+
+  const skipFirstPage =
+    body.skip_first_page === undefined ? true : Boolean(body.skip_first_page);
 
   return buildCompanyPdfResponse({
     id,
@@ -201,6 +206,7 @@ export async function POST(
             size: parseOptionalNumber(body.watermark_size),
             opacity: parseOptionalNumber(body.watermark_opacity),
             angle: parseOptionalNumber(body.watermark_angle),
+            skipFirstPage,
           }
         : null,
   });
