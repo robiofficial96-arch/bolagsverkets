@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   Building2,
   ExternalLink,
+  FileDown,
   FileText,
   Image as ImageIcon,
   LogOut,
@@ -30,6 +31,7 @@ import { BrandingSettingsPanel } from "./BrandingSettingsPanel";
 import { CaseModal } from "./CaseModal";
 import { CompanyModal } from "./CompanyModal";
 import { CompanyPeopleModal } from "./CompanyPeopleModal";
+import { PdfOptionsModal } from "./PdfOptionsModal";
 
 interface AdminDashboardClientProps {
   adminEmail: string;
@@ -71,6 +73,7 @@ export function AdminDashboardClient({
   const [peopleCompany, setPeopleCompany] = useState<CompanyRecord | null>(
     null
   );
+  const [pdfCompany, setPdfCompany] = useState<CompanyRecord | null>(null);
   const [caseModalOpen, setCaseModalOpen] = useState(false);
   const [editingCase, setEditingCase] = useState<CaseRecord | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -414,6 +417,14 @@ export function AdminDashboardClient({
                           </td>
                           <td className="py-3 px-4 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setPdfCompany(comp)}
+                                className="p-1.5 rounded text-muted-foreground hover:text-primary hover:bg-muted cursor-pointer"
+                                title="Download Complete PDF (7 pages) & Watermark"
+                              >
+                                <FileDown className="w-4 h-4" />
+                              </button>
                               <Link
                                 href={`/company/${encodeURIComponent(comp.id)}`}
                                 target="_blank"
@@ -713,6 +724,11 @@ export function AdminDashboardClient({
               : `Created case ${saved.case_number}`
           );
         }}
+      />
+
+      <PdfOptionsModal
+        company={pdfCompany}
+        onClose={() => setPdfCompany(null)}
       />
     </div>
   );
